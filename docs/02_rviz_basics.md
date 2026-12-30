@@ -7,7 +7,10 @@
 ## Launch the MoveIt Demo
 
 ```bash
-ros2 launch moveit_resources_panda_moveit_config demo.launch.py
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
 RViz will open with the Panda robot loaded. You should see:
@@ -162,7 +165,7 @@ CHOMP         │███████████░░░░░░░░░░
 
 ## Exercise 02-A: Interactive Planning
 
-1. Launch the demo: `ros2 launch moveit_resources_panda_moveit_config demo.launch.py`
+1. Launch the demo (`source /opt/ros/humble/setup.bash && source ~/panda_moveit_humble_ws/install/setup.bash && ros2 launch panda_moveit2_tutorials panda_demo.launch.py`)
 2. Drag the end-effector to a new position using the orange sphere
 3. Click **Plan** — observe the ghost robot and trail
 4. Click **Execute** — watch the robot move

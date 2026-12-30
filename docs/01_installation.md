@@ -83,14 +83,17 @@ sudo apt install -y \
 ## Step 4: Create Workspace & Clone This Repo
 
 ```bash
-mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
+mkdir -p ~/panda_moveit_humble_ws/src && cd ~/panda_moveit_humble_ws/src
 
 # Clone the humble branch
 git clone -b humble https://github.com/JosiahSK/Panda_Moveit2.git
 
 # Install all ROS dependencies
-cd ~/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+sudo rosdep init 2>/dev/null || true
+rosdep update --rosdistro=humble
+rosdep install --from-paths src --ignore-src -r -y --rosdistro=humble
 ```
 
 ---
@@ -98,16 +101,17 @@ rosdep install --from-paths src --ignore-src -r -y
 ## Step 5: Build the Workspace
 
 ```bash
-cd ~/ros2_ws
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
 
-# Build with optimizations
+# Build workspace cleanly
 colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 
 # Source the overlay
-source install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 
 # Optionally add to ~/.bashrc
-echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
+echo "source ~/panda_moveit_humble_ws/install/setup.bash" >> ~/.bashrc
 ```
 
 ---
@@ -115,11 +119,13 @@ echo "source ~/ros2_ws/install/setup.bash" >> ~/.bashrc
 ## Step 6: Verify Installation
 
 ```bash
-# Test 1: MoveIt is available
-ros2 pkg list | grep moveit
+# Test 1: Package discovery
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 pkg list | grep panda_moveit2
 
 # Test 2: Launch the Panda MoveIt demo
-ros2 launch moveit_resources_panda_moveit_config demo.launch.py
+ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
 If RViz opens with the Panda robot and the MotionPlanning panel, your installation is complete! 🎉
@@ -138,7 +144,7 @@ sudo apt install -y build-essential cmake
 ```bash
 # Re-source your workspace
 source /opt/ros/humble/setup.bash
-source ~/ros2_ws/install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ```
 
 ### ❌ `rosdep install` fails

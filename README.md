@@ -115,7 +115,8 @@ flowchart LR
 Want to test motion planning immediately before reading the code?
 
 ```bash
-# 1. Launch Panda in RViz 2
+# 1. Source Humble and launch Panda in RViz 2
+source /opt/ros/humble/setup.bash
 ros2 launch moveit_resources_panda_moveit_config demo.launch.py
 
 # 2. In RViz:
@@ -153,43 +154,56 @@ sudo apt update && sudo apt install -y \
 ### 2. Clone & Build
 
 ```bash
-mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
+mkdir -p ~/panda_moveit_humble_ws/src && cd ~/panda_moveit_humble_ws/src
 git clone -b humble https://github.com/JosiahSK/Panda_Moveit2.git
-cd ~/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+sudo rosdep init 2>/dev/null || true
+rosdep update --rosdistro=humble
+rosdep install --from-paths src --ignore-src -r -y --rosdistro=humble
 colcon build --symlink-install
-source install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ```
 
 ### 3. Launch Panda in RViz
 
-In your first terminal, launch the MoveIt 2 demo environment (includes RViz 2, `move_group`, robot state publisher, and mock controllers):
+In your first terminal, source Humble and this workspace, then launch the MoveIt 2 demo environment (includes RViz 2, `move_group`, robot state publisher, and mock controllers):
 
 ```bash
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
-*Alternatively, the upstream launch `ros2 launch moveit_resources_panda_moveit_config demo.launch.py` is also supported.*
+*Alternatively, `source /opt/ros/humble/setup.bash && ros2 launch moveit_resources_panda_moveit_config demo.launch.py` is also supported.*
 
 ---
 
 ## 🎮 Hands-On Task Catalog & Execution Guide
 
-Open a **second terminal**, source your workspace, and launch any of the tutorial nodes:
+Open a **second terminal**, source Humble and your workspace, and launch any of the tutorial nodes:
 
 ```bash
+cd ~/panda_moveit_humble_ws
 source /opt/ros/humble/setup.bash
-source ~/ros2_ws/install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ```
 
 > **Tip:** You can launch tutorials using either `ros2 launch` (feeds all MoveIt parameters) or `ros2 run` (our Python nodes build MoveIt configs via `moveit_config_helper` and our C++ nodes automatically sync parameters from `/move_group`).
 >
 > ```bash
 > # Launch command (Python tutorials):
+> source /opt/ros/humble/setup.bash && source ~/panda_moveit_humble_ws/install/setup.bash
 > ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=<tutorial_node_name>
+>
+> # Launch command (C++ tutorials):
+> source /opt/ros/humble/setup.bash && source ~/panda_moveit_humble_ws/install/setup.bash
+> ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_package:=panda_moveit2_cpp tutorial_node:=<cpp_node_name>
 >
 > # Direct execution command (Python or C++):
 > ros2 run panda_moveit2_tutorials <tutorial_node_name>
+> ros2 run panda_moveit2_cpp <cpp_node_name>
 > ```
 
 ### 🐍 Python Tasks (`panda_moveit2_tutorials`)

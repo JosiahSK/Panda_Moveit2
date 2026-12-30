@@ -16,16 +16,20 @@ This lesson covers MoveIt 2 motion planning via the **C++ MoveGroupInterface** A
 Make sure RViz is running:
 
 ```bash
-# Terminal 1: Launch Panda in RViz
+# Terminal 1: Source environment and launch Panda in RViz
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
-Build and run C++ executables in Terminal 2:
+Build and source in Terminal 2:
 
 ```bash
-cd ~/ros2_ws
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
 colcon build --packages-select panda_moveit2_cpp --symlink-install
-source install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ```
 
 > **Note on ROS 2 Humble Parameters:** Upstream `moveit_resources_panda_moveit_config` sets `publish_robot_description_semantic: False` on `/move_group` by default in Humble. Each C++ example uses [`moveit_param_helper.hpp`](../src/panda_moveit2_cpp/include/panda_moveit2_cpp/moveit_param_helper.hpp) to pull `robot_description`, `robot_description_semantic`, and kinematics parameters from `/move_group` before starting, or you can launch via `ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_package:=panda_moveit2_cpp tutorial_node:=<target>`.
@@ -495,15 +499,19 @@ ament_package()
 ## Build & Run
 
 ```bash
-cd ~/ros2_ws
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
 colcon build --packages-select panda_moveit2_cpp --symlink-install
-source install/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 
-# Run any example
+# Run any example directly via ros2 run:
 ros2 run panda_moveit2_cpp basic_motion_planner_cpp
 ros2 run panda_moveit2_cpp pose_planner_cpp
 ros2 run panda_moveit2_cpp cartesian_planner_cpp
 ros2 run panda_moveit2_cpp scene_manager_cpp
+
+# Or via run_tutorial.launch.py:
+ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_package:=panda_moveit2_cpp tutorial_node:=basic_motion_planner_cpp
 ```
 
 ---

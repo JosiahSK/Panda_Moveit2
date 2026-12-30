@@ -75,12 +75,16 @@ This extra degree of freedom allows the elbow of the robot to swivel in an arc w
 Run the interactive pose test to observe IK resolution:
 
 ```bash
-ros2 run panda_moveit2_tutorials pose_goal_planner
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=pose_goal_planner
 ```
 
 To inspect link transformations live in the terminal using TF2:
 
 ```bash
+source /opt/ros/humble/setup.bash
 ros2 run tf2_ros tf2_echo panda_link0 panda_link8
 ```
 

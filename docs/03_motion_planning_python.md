@@ -20,14 +20,21 @@ In this lesson, we use the **MoveIt 2 Python Bindings** (`moveit_py`) to:
 Make sure the MoveIt demo is running in your first terminal:
 
 ```bash
-# Terminal 1: Start MoveIt + RViz
+# Terminal 1: Source environment and start MoveIt + RViz
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
 ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
-In a second terminal, source your workspace and run any Python task (note that standalone `MoveItPy` tutorials use [`moveit_config_helper.py`](../src/panda_moveit2_tutorials/panda_moveit2_tutorials/moveit_config_helper.py) to supply `config_dict`, or run via `ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=<name>`):
+In a second terminal, source Humble and your workspace, then run any Python task (note that standalone `MoveItPy` tutorials use [`moveit_config_helper.py`](../src/panda_moveit2_tutorials/panda_moveit2_tutorials/moveit_config_helper.py) to supply `config_dict`, or run via `ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=<name>`):
 
 ```bash
-source ~/ros2_ws/install/setup.bash
+# Terminal 2: Source environment and run a tutorial
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=basic_motion_planner
 ```
 
 ### 📋 Python Tasks Quick Reference
