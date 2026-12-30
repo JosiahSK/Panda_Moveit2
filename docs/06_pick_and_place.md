@@ -4,6 +4,95 @@
 
 ---
 
+## Launch & Execute Pick & Place
+
+### Option A — Single Command (Starts Demo + Waits for Controllers + Runs Pick & Place)
+
+```bash
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials pick_and_place.launch.py
+```
+
+### Option B — Two Terminals (Keep RViz Open Across Multiple Runs)
+
+```bash
+# Terminal 1: Start Panda MoveIt demo
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials panda_demo.launch.py
+```
+
+```bash
+# Terminal 2: Run Pick & Place
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+ros2 launch panda_moveit2_tutorials pick_and_place.launch.py start_demo:=false
+```
+
+### Sideways Joint Control (Code + Direct Controller CLI)
+
+To swing the Panda arm sideways via `panda_joint1` (`[-2.8973, +2.8973] rad`), either launch [`sideways_joint_control.py`](../src/panda_moveit2_tutorials/panda_moveit2_tutorials/sideways_joint_control.py):
+
+```bash
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+
+# Sweep LEFT (+45 deg) -> RIGHT (-45 deg) -> CENTER (0 deg) against running demo:
+ros2 launch panda_moveit2_tutorials sideways_joint_control.launch.py start_demo:=false direction:=sweep angle_rad:=0.7854
+
+# Or single direction via CLI flags:
+ros2 run panda_moveit2_tutorials sideways_joint_control --direction left --angle 0.7854
+ros2 run panda_moveit2_tutorials sideways_joint_control --direction right --angle 0.7854
+```
+
+Or send direct joint-trajectory / gripper goals to `ros2_control`:
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+
+# Sideways LEFT (+0.7854 rad)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [0.7854, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 2, nanosec: 0}}
+    ]
+  }
+}"
+
+# Sideways RIGHT (-0.7854 rad)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [-0.7854, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 3, nanosec: 0}}
+    ]
+  }
+}"
+
+# Return CENTER (0.0 rad)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 2, nanosec: 0}}
+    ]
+  }
+}"
+
+# Gripper Open (0.035 m) and Close (0.0 m)
+ros2 action send_goal /panda_hand_controller/gripper_cmd control_msgs/action/GripperCommand "{command: {position: 0.035, max_effort: 10.0}}"
+ros2 action send_goal /panda_hand_controller/gripper_cmd control_msgs/action/GripperCommand "{command: {position: 0.0, max_effort: 10.0}}"
+```
+
+---
+
 ## Overview
 
 A complete pick and place task consists of 8 stages:

@@ -178,6 +178,24 @@ ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 
 *Alternatively, `source /opt/ros/humble/setup.bash && ros2 launch moveit_resources_panda_moveit_config demo.launch.py` is also supported.*
 
+### 4. One-Command Pick & Place / Sideways Joint Control Launches
+
+To launch RViz, `move_group`, controllers, **and** run Pick & Place or Sideways Joint Control in a single terminal (automatically waiting until controllers and `/move_action` are ready):
+
+```bash
+cd ~/panda_moveit_humble_ws
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+
+# All-in-one Pick & Place (RViz + controllers + 9-stage pick and place)
+ros2 launch panda_moveit2_tutorials pick_and_place.launch.py
+
+# All-in-one Sideways Joint Control sweep (LEFT +45° -> RIGHT -45° -> CENTER)
+ros2 launch panda_moveit2_tutorials sideways_joint_control.launch.py direction:=sweep angle_rad:=0.7854
+```
+
+*(If `panda_demo.launch.py` is already running in Terminal 1, add `start_demo:=false` in Terminal 2.)*
+
 ---
 
 ## 🎮 Hands-On Task Catalog & Execution Guide
@@ -217,6 +235,46 @@ source ~/panda_moveit_humble_ws/install/setup.bash
 | **Task 5: Path Constraints** | `ros2 run panda_moveit2_tutorials constrained_motion_demo` | **Carrying Liquid Demo**: Enforces an `OrientationConstraint` keeping the gripper downward ($\pm 0.35\text{ rad}$) throughout a workspace transfer trajectory. |
 | **Task 6: Pick & Place Pipeline** | `ros2 run panda_moveit2_tutorials pick_and_place` | **Simulated 9-Stage Pipeline**: Approaches object $\to$ opens gripper $\to$ descends $\to$ attaches kinematic `AttachedCollisionObject` and closes gripper $\to$ lifts $\to$ transfers $\to$ lowers $\to$ releases, detaches, and returns home. *(Kinematic MoveIt simulation only; not physical grasp dynamics.)* |
 | **Task 7: Planner Benchmarking** | `ros2 run panda_moveit2_tutorials planner_benchmark` | **Algorithm Comparison**: Benchmarks `RRTConnect`, `PRM`, `LBKPIECE`, and `RRTstar` over 5 trials each, exporting `/tmp/benchmark_results.csv` and printing planning metrics. |
+| **Task 8: Sideways Joint Control** | `ros2 run panda_moveit2_tutorials sideways_joint_control` | **Base Joint Yaw Control (`panda_joint1`)**: Sweeps the Panda arm sideways LEFT (`+angle_rad`), sideways RIGHT (`-angle_rad`), and back to `ready` (`0.0 rad`). Accepts `--direction left\|right\|sweep\|center` and `--angle <rad>`. |
+
+### 🎯 Direct Joint Control CLI Commands (Move Sideways Without Custom Scripts)
+
+With `panda_demo.launch.py` running in Terminal 1, you can jog `panda_joint1` sideways directly from Terminal 2 via `/panda_arm_controller/follow_joint_trajectory`:
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/panda_moveit_humble_ws/install/setup.bash
+
+# Move sideways LEFT (panda_joint1 = +0.7854 rad / +45 deg)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [0.7854, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 2, nanosec: 0}}
+    ]
+  }
+}"
+
+# Move sideways RIGHT (panda_joint1 = -0.7854 rad / -45 deg)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [-0.7854, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 3, nanosec: 0}}
+    ]
+  }
+}"
+
+# Return CENTER ('ready': panda_joint1 = 0.0 rad)
+ros2 action send_goal /panda_arm_controller/follow_joint_trajectory control_msgs/action/FollowJointTrajectory "{
+  trajectory: {
+    joint_names: [panda_joint1, panda_joint2, panda_joint3, panda_joint4, panda_joint5, panda_joint6, panda_joint7],
+    points: [
+      {positions: [0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854], time_from_start: {sec: 2, nanosec: 0}}
+    ]
+  }
+}"
+```
 
 ---
 

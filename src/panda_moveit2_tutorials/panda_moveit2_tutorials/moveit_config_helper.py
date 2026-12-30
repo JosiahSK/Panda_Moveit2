@@ -65,7 +65,8 @@ def ensure_valid_start_state(panda_arm, timeout_sec=3.0):
         curr = panda_arm.get_start_state()
         if curr and curr.joint_positions:
             panda_arm.set_start_state_to_current_state()
-            time.sleep(0.5)
+            # Allow FastDDS action client/server endpoints for controllers to settle
+            time.sleep(1.2)
             return True
         time.sleep(0.1)
 

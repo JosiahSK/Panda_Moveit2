@@ -30,6 +30,8 @@ setup(
             'constrained_motion_demo = panda_moveit2_tutorials.constrained_motion_demo:main',
             'pick_and_place = panda_moveit2_tutorials.pick_and_place:main',
             'planner_benchmark = panda_moveit2_tutorials.planner_benchmark:main',
+            'sideways_joint_control = panda_moveit2_tutorials.sideways_joint_control:main',
+            'wait_for_moveit = panda_moveit2_tutorials.wait_for_moveit:main',
         ],
     },
 )

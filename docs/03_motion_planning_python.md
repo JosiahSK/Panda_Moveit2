@@ -48,6 +48,7 @@ ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=basic_
 | `ros2 run panda_moveit2_tutorials constrained_motion_demo` | Upright orientation constraint | OrientationConstraint, liquid carrying |
 | `ros2 run panda_moveit2_tutorials pick_and_place` | 9-step pick & place pipeline | Multi-stage state machine, gripper control |
 | `ros2 run panda_moveit2_tutorials planner_benchmark` | OMPL algorithm benchmark | RRTConnect vs PRM vs LBKPIECE stats |
+| `ros2 run panda_moveit2_tutorials sideways_joint_control` | Sideways base-joint (`panda_joint1`) sweep | Direct joint-angle sweep (`left`, `right`, `sweep`, `center`) |
 
 ---
 
