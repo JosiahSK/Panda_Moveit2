@@ -7,7 +7,7 @@
 [![MoveIt 2](https://img.shields.io/badge/MoveIt-2.x-orange)](https://moveit.ros.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10-yellow?logo=python)](https://www.python.org/)
-[![C++](https://img.shields.io/badge/C++-17-blue?logo=cplusplus)](https://isocpp.org/)
+[![C++](https://img.shields.io/badge/C++-20-blue?logo=cplusplus)](https://isocpp.org/)
 
 ---
 
@@ -137,10 +137,17 @@ ros2 launch moveit_resources_panda_moveit_config demo.launch.py
 ```bash
 sudo apt update && sudo apt install -y \
   ros-humble-moveit \
+  ros-humble-moveit-py \
+  ros-humble-moveit-configs-utils \
   ros-humble-moveit-ros-planning-interface \
-  ros-humble-franka-ros2 \
+  ros-humble-moveit-visual-tools \
+  ros-humble-moveit-resources-panda-moveit-config \
+  ros-humble-moveit-resources-panda-description \
+  ros-humble-pilz-industrial-motion-planner \
   ros-humble-ros2-control \
-  ros-humble-ros2-controllers
+  ros-humble-ros2-controllers \
+  ros-humble-gripper-controllers \
+  ros-humble-joint-trajectory-controller
 ```
 
 ### 2. Clone & Build
@@ -156,35 +163,46 @@ source install/setup.bash
 
 ### 3. Launch Panda in RViz
 
-In your first terminal, launch the MoveIt 2 demo environment:
+In your first terminal, launch the MoveIt 2 demo environment (includes RViz 2, `move_group`, robot state publisher, and mock controllers):
 
 ```bash
-ros2 launch moveit_resources_panda_moveit_config demo.launch.py
+ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
-*RViz will open displaying the Franka Panda arm with the MotionPlanning display plugin loaded.*
+*Alternatively, the upstream launch `ros2 launch moveit_resources_panda_moveit_config demo.launch.py` is also supported.*
 
 ---
 
 ## 🎮 Hands-On Task Catalog & Execution Guide
 
-Open a **second terminal**, source your workspace, and run any of the tasks below:
+Open a **second terminal**, source your workspace, and launch any of the tutorial nodes:
 
 ```bash
+source /opt/ros/humble/setup.bash
 source ~/ros2_ws/install/setup.bash
 ```
+
+> **Tip:** You can launch tutorials using either `ros2 launch` (feeds all MoveIt parameters) or `ros2 run` (our Python nodes build MoveIt configs via `moveit_config_helper` and our C++ nodes automatically sync parameters from `/move_group`).
+>
+> ```bash
+> # Launch command (Python tutorials):
+> ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=<tutorial_node_name>
+>
+> # Direct execution command (Python or C++):
+> ros2 run panda_moveit2_tutorials <tutorial_node_name>
+> ```
 
 ### 🐍 Python Tasks (`panda_moveit2_tutorials`)
 
 | Task # | Command | What It Does & What to Watch For in RViz |
 |---|---|---|
 | **Task 1: Basic Joint Planning** | `ros2 run panda_moveit2_tutorials basic_motion_planner` | **Joint-space motion**: Commands the robot first to predefined `ready` pose, then directly sets individual joint radian angles (`panda_joint1` to `panda_joint7`). Watch the arm transition between joint states. |
-| **Task 2: Cartesian Pose Target** | `ros2 run panda_moveit2_tutorials pose_goal_planner` | **Inverse Kinematics (IK)**: Sets a 6-DOF Cartesian target pose $(x=0.307, y=0.0, z=0.590)$ with gripper pointing down. MoveIt calculates the inverse kinematics and executes smooth trajectory. |
-| **Task 3: Cartesian Inspection Path** | `ros2 run panda_moveit2_tutorials cartesian_path_planner` | **Continuous Waypoints**: Generates a straight-line rectangular inspection pattern $(20\text{cm} \times 20\text{cm})$ in front of the robot. Demonstrates multi-waypoint straight-line Cartesian execution. |
-| **Task 4: Collision Avoidance Scene** | `ros2 run panda_moveit2_tutorials collision_avoidance_demo` | **Dynamic Obstacle Avoidance**: Spawns a table and a tall red wall obstacle directly in front of the arm. MoveIt dynamically plans an arc *over and around* the barrier without touching it, then cleans up the scene. |
-| **Task 5: Path Constraints** | `ros2 run panda_moveit2_tutorials constrained_motion_demo` | **Carrying Liquid Demo**: Enforces an `OrientationConstraint` keeping the gripper strictly vertical ($\pm 0.25\text{ rad}$) throughout a long sideways trajectory. Perfect for showing students how to carry a full glass of water. |
-| **Task 6: Pick & Place Pipeline** | `ros2 run panda_moveit2_tutorials pick_and_place` | **Full 9-Stage Grasp Pipeline**: Approaches object from above $\to$ opens gripper $\to$ descends $\to$ grasps $\to$ lifts $\to$ translates $\to$ places on destination platform $\to$ opens fingers $\to$ returns home. |
-| **Task 7: Planner Benchmarking** | `ros2 run panda_moveit2_tutorials planner_benchmark` | **Algorithm Comparison**: Benchmarks `RRTConnect`, `PRM`, and `LBKPIECE` over 5 runs each. Prints real-time planning times and success rate statistics directly to terminal. |
+| **Task 2: Cartesian Pose Target** | `ros2 run panda_moveit2_tutorials pose_goal_planner` | **Inverse Kinematics (IK)**: Sets a 6-DOF Cartesian target pose $(x=0.307, y=0.0, z=0.590)$ with gripper pointing down. MoveIt calculates the inverse kinematics and executes a smooth trajectory. |
+| **Task 3: Cartesian Inspection Path** | `ros2 run panda_moveit2_tutorials cartesian_path_planner` | **Continuous Waypoints (Pilz LIN)**: Generates a straight-line rectangular inspection pattern $(15\text{cm} \times 15\text{cm})$ in front of the robot using `pilz_industrial_motion_planner` (`LIN`), with OMPL fallback. |
+| **Task 4: Collision Avoidance Scene** | `ros2 run panda_moveit2_tutorials collision_avoidance_demo` | **Dynamic Obstacle Avoidance**: Spawns a table and wall obstacle in front of the arm. MoveIt dynamically plans a collision-free detour around the barrier, then cleans up the scene. |
+| **Task 5: Path Constraints** | `ros2 run panda_moveit2_tutorials constrained_motion_demo` | **Carrying Liquid Demo**: Enforces an `OrientationConstraint` keeping the gripper downward ($\pm 0.35\text{ rad}$) throughout a workspace transfer trajectory. |
+| **Task 6: Pick & Place Pipeline** | `ros2 run panda_moveit2_tutorials pick_and_place` | **Simulated 9-Stage Pipeline**: Approaches object $\to$ opens gripper $\to$ descends $\to$ attaches kinematic `AttachedCollisionObject` and closes gripper $\to$ lifts $\to$ transfers $\to$ lowers $\to$ releases, detaches, and returns home. *(Kinematic MoveIt simulation only; not physical grasp dynamics.)* |
+| **Task 7: Planner Benchmarking** | `ros2 run panda_moveit2_tutorials planner_benchmark` | **Algorithm Comparison**: Benchmarks `RRTConnect`, `PRM`, `LBKPIECE`, and `RRTstar` over 5 trials each, exporting `/tmp/benchmark_results.csv` and printing planning metrics. |
 
 ---
 

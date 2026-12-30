@@ -30,8 +30,9 @@ MoveIt 2 supports multiple motion planning libraries. This lesson covers:
 ```python
 from moveit.planning import PlanRequestParameters
 
-# Create custom plan parameters
-params = PlanRequestParameters(moveit, "panda_arm")
+# Create custom plan parameters (ROS 2 Humble 1-arg API)
+params = PlanRequestParameters(moveit)
+params.planning_pipeline = "ompl"
 
 # ─── Try different planners ──────────────────────────────────────
 planners = [
@@ -51,7 +52,7 @@ for planner_id in planners:
     
     import time
     start = time.time()
-    result = panda_arm.plan(single_plan_parameters=params)
+    result = panda_arm.plan(parameters=params)
     elapsed = time.time() - start
     
     status = "SUCCESS" if result else "FAILED"
@@ -203,7 +204,8 @@ def benchmark_planners():
         times = []
         successes = 0
         
-        params = PlanRequestParameters(moveit, "panda_arm")
+        params = PlanRequestParameters(moveit)
+        params.planning_pipeline = "ompl"
         params.planner_id = planner_id
         params.planning_time = 5.0
         
@@ -212,7 +214,7 @@ def benchmark_planners():
             panda_arm.set_goal_state(configuration_name="extended")
             
             t0 = time.perf_counter()
-            result = panda_arm.plan(single_plan_parameters=params)
+            result = panda_arm.plan(parameters=params)
             t1 = time.perf_counter()
             
             elapsed_ms = (t1 - t0) * 1000

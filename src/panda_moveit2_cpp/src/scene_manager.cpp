@@ -6,6 +6,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
 #include <moveit/planning_scene_interface/planning_scene_interface.h>
+#include "panda_moveit2_cpp/moveit_param_helper.hpp"
 #include <moveit_msgs/msg/collision_object.hpp>
 #include <shape_msgs/msg/solid_primitive.hpp>
 #include <thread>
@@ -17,7 +18,16 @@ static const std::string PLANNING_GROUP = "panda_arm";
 int main(int argc, char** argv)
 {
     rclcpp::init(argc, argv);
-    auto node = std::make_shared<rclcpp::Node>("panda_scene_manager_cpp");
+    auto node = std::make_shared<rclcpp::Node>(
+        "panda_scene_manager_cpp",
+        rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true)
+    );
+
+    if (!panda_moveit2_cpp::loadMoveItParameters(node, LOGGER))
+    {
+        rclcpp::shutdown();
+        return 1;
+    }
 
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
@@ -57,9 +67,11 @@ int main(int argc, char** argv)
     bool success = (move_group.plan(plan) == moveit::core::MoveItErrorCode::SUCCESS);
 
     RCLCPP_INFO(LOGGER, "Planning around obstacle: %s", success ? "SUCCESS" : "FAILED");
+    bool exec_ok = false;
     if (success)
     {
-        move_group.execute(plan);
+        exec_ok = (move_group.execute(plan) == moveit::core::MoveItErrorCode::SUCCESS);
+        RCLCPP_INFO(LOGGER, "Execution around obstacle: %s", exec_ok ? "SUCCESS" : "FAILED");
     }
 
     // Clean up obstacle from the planning scene
@@ -70,5 +82,5 @@ int main(int argc, char** argv)
 
     rclcpp::shutdown();
     spin_thread.join();
-    return 0;
+    return (success && exec_ok) ? 0 : 1;
 }

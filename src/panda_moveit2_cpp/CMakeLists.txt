@@ -30,32 +30,35 @@ set(MOVEIT_DEPS
 
 # ── Executables ──────────────────────────────────────────────────────
 add_executable(basic_motion_planner_cpp src/basic_motion_planner.cpp)
-ament_target_dependencies(basic_motion_planner_cpp ${MOVEIT_DEPS})
-target_include_directories(basic_motion_planner_cpp PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>)
-
 add_executable(pose_planner_cpp src/pose_planner.cpp)
-ament_target_dependencies(pose_planner_cpp ${MOVEIT_DEPS})
-
 add_executable(cartesian_planner_cpp src/cartesian_planner.cpp)
-ament_target_dependencies(cartesian_planner_cpp ${MOVEIT_DEPS})
-
 add_executable(scene_manager_cpp src/scene_manager.cpp)
-ament_target_dependencies(scene_manager_cpp ${MOVEIT_DEPS})
 
-# ── Install ──────────────────────────────────────────────────────────
-install(TARGETS
+set(CPP_TARGETS
   basic_motion_planner_cpp
   pose_planner_cpp
   cartesian_planner_cpp
   scene_manager_cpp
+)
+
+foreach(target_name ${CPP_TARGETS})
+  ament_target_dependencies(${target_name} ${MOVEIT_DEPS})
+  target_include_directories(${target_name} PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>)
+endforeach()
+
+# ── Install ──────────────────────────────────────────────────────────
+install(TARGETS
+  ${CPP_TARGETS}
   DESTINATION lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY include/
-  DESTINATION include
-)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  install(DIRECTORY include/
+    DESTINATION include
+  )
+endif()
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

@@ -50,25 +50,28 @@ source ~/.bashrc
 
 ---
 
-## Step 2: Install MoveIt 2
+## Step 2: Install MoveIt 2 & MoveItPy
 
 ```bash
 sudo apt install -y \
   ros-humble-moveit \
+  ros-humble-moveit-py \
+  ros-humble-moveit-configs-utils \
   ros-humble-moveit-ros-planning-interface \
   ros-humble-moveit-ros-visualization \
+  ros-humble-moveit-visual-tools \
   ros-humble-moveit-setup-assistant \
   ros-humble-moveit-resources-panda-moveit-config \
-  ros-humble-moveit-resources-panda-description
+  ros-humble-moveit-resources-panda-description \
+  ros-humble-pilz-industrial-motion-planner
 ```
 
 ---
 
-## Step 3: Install Franka ROS 2 & Controllers
+## Step 3: Install ros2_control & Controllers
 
 ```bash
 sudo apt install -y \
-  ros-humble-franka-ros2 \
   ros-humble-ros2-control \
   ros-humble-ros2-controllers \
   ros-humble-gripper-controllers \
@@ -146,7 +149,7 @@ rosdep update --rosdistro humble
 
 ### ❌ ImportError with MoveIt Python bindings
 ```bash
-sudo apt install -y python3-moveit-ros-planning-interface
+sudo apt install -y ros-humble-moveit-py
 ```
 
 ---

@@ -21,10 +21,10 @@ Make sure the MoveIt demo is running in your first terminal:
 
 ```bash
 # Terminal 1: Start MoveIt + RViz
-ros2 launch moveit_resources_panda_moveit_config demo.launch.py
+ros2 launch panda_moveit2_tutorials panda_demo.launch.py
 ```
 
-In a second terminal, source your workspace and run any Python task:
+In a second terminal, source your workspace and run any Python task (note that standalone `MoveItPy` tutorials use [`moveit_config_helper.py`](../src/panda_moveit2_tutorials/panda_moveit2_tutorials/moveit_config_helper.py) to supply `config_dict`, or run via `ros2 launch panda_moveit2_tutorials run_tutorial.launch.py tutorial_node:=<name>`):
 
 ```bash
 source ~/ros2_ws/install/setup.bash
@@ -82,8 +82,7 @@ def main():
     
     if plan_result:
         print("[INFO] Plan successful! Executing...")
-        robot = moveit.get_robot()
-        robot.execute(plan_result.trajectory, controllers=[])
+        moveit.execute("panda_arm", plan_result.trajectory)
     else:
         print("[WARN] Planning failed!")
     
@@ -111,8 +110,7 @@ def main():
     plan_result = panda_arm.plan()
     if plan_result:
         print("[INFO] Custom joint plan successful! Executing...")
-        robot = moveit.get_robot()
-        robot.execute(plan_result.trajectory, controllers=[])
+        moveit.execute("panda_arm", plan_result.trajectory)
     
     rclpy.shutdown()
 
@@ -174,10 +172,8 @@ def main():
     plan_result = panda_arm.plan()
     
     if plan_result:
-        print(f"[INFO] Plan found! Trajectory has "
-              f"{len(plan_result.trajectory.joint_trajectory.points)} waypoints.")
-        robot = moveit.get_robot()
-        robot.execute(plan_result.trajectory, controllers=[])
+        print(f"[INFO] Plan found! Trajectory has {len(plan_result.trajectory)} waypoints.")
+        moveit.execute("panda_arm", plan_result.trajectory)
     else:
         print("[WARN] No plan found.")
     
@@ -190,67 +186,69 @@ if __name__ == "__main__":
 
 ---
 
-## Example 3: Cartesian Waypoint Path
+## Example 3: Cartesian Straight-Line Waypoints (Pilz LIN)
 
 ```python
 #!/usr/bin/env python3
 """
-Lesson 03 - Example 3: Follow a Cartesian waypoint path.
-The robot traces a straight line in task space.
+Lesson 03 - Example 3: Follow straight-line Cartesian waypoints in ROS 2 Humble.
+MoveItPy PlanningComponent uses the Pilz Industrial Motion Planner (LIN)
+with PlanRequestParameters to move linearly between PoseStamped targets.
 """
 
 import rclpy
-from moveit.planning import MoveItPy
-from geometry_msgs.msg import Pose
+from moveit.planning import MoveItPy, PlanRequestParameters
+from geometry_msgs.msg import PoseStamped
+from panda_moveit2_tutorials.moveit_config_helper import (
+    clean_exit,
+    ensure_valid_start_state,
+    get_moveit_config_dict,
+)
 
 
 def main():
     rclpy.init()
-    moveit = MoveItPy(node_name="panda_cartesian_planner")
-    panda_arm = moveit.get_planning_component("panda_arm")
-    
-    # ─── Define waypoints ────────────────────────────────────────────
-    waypoints = []
-    
-    # Start position
-    p1 = Pose()
-    p1.position.x = 0.307
-    p1.position.y = 0.0
-    p1.position.z = 0.590
-    p1.orientation.w = 1.0
-    
-    # Move 15cm forward
-    p2 = Pose()
-    p2.position.x = 0.457
-    p2.position.y = 0.0
-    p2.position.z = 0.590
-    p2.orientation.w = 1.0
-    
-    # Move 15cm to the right
-    p3 = Pose()
-    p3.position.x = 0.457
-    p3.position.y = -0.15
-    p3.position.z = 0.590
-    p3.orientation.w = 1.0
-    
-    waypoints = [p1, p2, p3]
-    
-    # ─── Compute Cartesian path ──────────────────────────────────────
-    # eef_step: max distance between consecutive waypoints (meters)
-    # jump_threshold: 0.0 disables jump detection
-    (plan, fraction) = panda_arm.compute_cartesian_path(
-        waypoints=waypoints,
-        eef_step=0.01,       # 1cm resolution
-        jump_threshold=0.0
+    moveit = MoveItPy(
+        node_name="panda_cartesian_planner",
+        config_dict=get_moveit_config_dict(),
     )
-    
-    print(f"[INFO] Cartesian path computed: {fraction*100:.1f}% achievable")
-    
-    if fraction > 0.9:   # At least 90% of path achievable
-        robot = moveit.get_robot()
-        robot.execute(plan, controllers=[])
-    
-    rclpy.shutdown()
+    panda_arm = moveit.get_planning_component("panda_arm")
+    ensure_valid_start_state(panda_arm)
+
+    # Configure Pilz LIN (linear Cartesian motion) using Humble's 1-arg API
+    lin_params = PlanRequestParameters(moveit)
+    lin_params.planning_pipeline = "pilz_industrial_motion_planner"
+    lin_params.planner_id = "LIN"
+    lin_params.planning_time = 3.0
+    lin_params.max_velocity_scaling_factor = 0.1
+    lin_params.max_acceleration_scaling_factor = 0.1
+
+    # ─── Define waypoints (gripper pointing downward) ─────────────────
+    waypoints = []
+    for x, y, z in [(0.35, -0.10, 0.45), (0.35, 0.05, 0.45), (0.35, 0.05, 0.60)]:
+        pose = PoseStamped()
+        pose.header.frame_id = "panda_link0"
+        pose.pose.position.x = x
+        pose.pose.position.y = y
+        pose.pose.position.z = z
+        pose.pose.orientation.x = 0.924
+        pose.pose.orientation.y = -0.383
+        pose.pose.orientation.z = 0.0
+        pose.pose.orientation.w = 0.0
+        waypoints.append(pose)
+
+    for idx, target in enumerate(waypoints, start=1):
+        panda_arm.set_start_state_to_current_state()
+        panda_arm.set_goal_state(pose_stamped_msg=target, pose_link="panda_link8")
+        plan_result = panda_arm.plan(parameters=lin_params)
+
+        if plan_result and plan_result.trajectory:
+            print(f"[INFO] Segment {idx} planned! Executing...")
+            moveit.execute("panda_arm", plan_result.trajectory)
+        else:
+            print(f"[WARN] Segment {idx} linear plan failed.")
+
+    clean_exit(0)
 
 
 if __name__ == "__main__":
@@ -316,15 +314,14 @@ def main():
     
     if plan_result:
         print("[INFO] Found a collision-free path around the box!")
-        robot = moveit.get_robot()
-        robot.execute(plan_result.trajectory, controllers=[])
+        moveit.execute("panda_arm", plan_result.trajectory)
     else:
         print("[WARN] Could not find a collision-free path.")
     
     # ─── Remove the obstacle ─────────────────────────────────────────
     with planning_scene_monitor.read_write() as scene:
-        scene.remove_world_object("obstacle_box")
-        scene.current_state.update()
+        collision_object.operation = CollisionObject.REMOVE
+        scene.apply_collision_object(collision_object)
     
     print("[INFO] Obstacle box removed.")
     rclpy.shutdown()
@@ -341,14 +338,15 @@ if __name__ == "__main__":
 ```python
 from moveit.planning import PlanRequestParameters
 
-plan_params = PlanRequestParameters(moveit, "panda_arm")
+plan_params = PlanRequestParameters(moveit)
+plan_params.planning_pipeline = "ompl"
 plan_params.planner_id = "RRTConnectkConfigDefault"
 plan_params.planning_time = 5.0        # max 5 seconds
 plan_params.planning_attempts = 10     # retry up to 10 times
 plan_params.max_velocity_scaling_factor = 0.5    # 50% of max speed
 plan_params.max_acceleration_scaling_factor = 0.1 # 10% of max accel
 
-plan_result = panda_arm.plan(single_plan_parameters=plan_params)
+plan_result = panda_arm.plan(parameters=plan_params)
 ```
 
 ---

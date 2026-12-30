@@ -5,6 +5,7 @@
 
 #include <rclcpp/rclcpp.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
+#include "panda_moveit2_cpp/moveit_param_helper.hpp"
 #include <geometry_msgs/msg/pose.hpp>
 #include <thread>
 
@@ -18,6 +19,12 @@ int main(int argc, char** argv)
         "panda_pose_planner_cpp",
         rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true)
     );
+
+    if (!panda_moveit2_cpp::loadMoveItParameters(node, LOGGER))
+    {
+        rclcpp::shutdown();
+        return 1;
+    }
 
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
@@ -46,14 +53,16 @@ int main(int argc, char** argv)
 
     RCLCPP_INFO(LOGGER, "Planning to target Cartesian pose: %s", success ? "SUCCESS" : "FAILED");
 
+    bool exec_ok = false;
     if (success)
     {
         RCLCPP_INFO(LOGGER, "Executing planned trajectory...");
-        move_group.execute(plan);
+        exec_ok = (move_group.execute(plan) == moveit::core::MoveItErrorCode::SUCCESS);
+        RCLCPP_INFO(LOGGER, "Execution result: %s", exec_ok ? "SUCCESS" : "FAILED");
     }
 
     move_group.clearPoseTargets();
     rclcpp::shutdown();
     spin_thread.join();
-    return 0;
+    return (success && exec_ok) ? 0 : 1;
 }

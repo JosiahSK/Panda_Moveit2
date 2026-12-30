@@ -49,7 +49,7 @@ panda_arm.set_path_constraints(constraints)
 plan_result = panda_arm.plan()
 
 # IMPORTANT: Clear constraints after use!
-panda_arm.clear_path_constraints()
+panda_arm.set_path_constraints(Constraints())
 ```
 
 ---
@@ -85,7 +85,7 @@ constraints.orientation_constraints.append(oc)
 panda_arm.set_path_constraints(constraints)
 panda_arm.set_goal_state(configuration_name="extended")
 plan_result = panda_arm.plan()
-panda_arm.clear_path_constraints()
+panda_arm.set_path_constraints(Constraints())
 ```
 
 > **Tip:** Orientation constraints make planning significantly harder. Use `setPlanningTime(10.0)` and `setNumPlanningAttempts(5)` for better success rates.

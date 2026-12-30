@@ -121,10 +121,9 @@ class PandaPickPlace:
         self.moveit = MoveItPy(node_name="pick_and_place_node")
         self.arm = self.moveit.get_planning_component("panda_arm")
         self.gripper = self.moveit.get_planning_component("hand")
-        self.robot = self.moveit.get_robot()
         print("[INFO] PandaPickPlace ready.")
 
-    def _move_to_pose(self, x, y, z, qx=0.924, qy=-0.383, qz=0.0, qw=0.0) -> bool:
+    def _move_to_pose(self, x, y, z, qx=1.0, qy=0.0, qz=0.0, qw=0.0) -> bool:
         """Move end-effector to a Cartesian pose."""
         target = PoseStamped()
         target.header.frame_id = "panda_link0"
@@ -143,7 +142,7 @@ class PandaPickPlace:
         )
         result = self.arm.plan()
         if result:
-            self.robot.execute(result.trajectory, controllers=[])
+            self.moveit.execute("panda_arm", result.trajectory)
             time.sleep(0.5)
             return True
         print("[WARN] Arm planning failed!")
@@ -155,7 +154,7 @@ class PandaPickPlace:
         self.gripper.set_goal_state(configuration_name="open")
         result = self.gripper.plan()
         if result:
-            self.robot.execute(result.trajectory, controllers=[])
+            self.moveit.execute("hand", result.trajectory)
             time.sleep(0.8)
 
     def close_gripper(self):
@@ -164,7 +163,7 @@ class PandaPickPlace:
         self.gripper.set_goal_state(configuration_name="close")
         result = self.gripper.plan()
         if result:
-            self.robot.execute(result.trajectory, controllers=[])
+            self.moveit.execute("hand", result.trajectory)
             time.sleep(0.8)
 
     def pick(self) -> bool:
@@ -247,7 +246,7 @@ class PandaPickPlace:
         self.arm.set_goal_state(configuration_name="ready")
         result = self.arm.plan()
         if result:
-            self.robot.execute(result.trajectory, controllers=[])
+            self.moveit.execute("panda_arm", result.trajectory)
 
 
 def main():
@@ -281,21 +280,28 @@ if __name__ == "__main__":
 
 ---
 
-## Attaching & Detaching Objects
+## Attaching & Detaching Objects (Kinematic Collision Model)
 
-When the gripper closes, tell MoveIt the object is now attached to the end-effector:
+In MoveIt 2 simulation, attach the object to `panda_hand` using `AttachedCollisionObject` with `touch_links` so MoveIt's Allowed Collision Matrix (ACM) permits the gripper fingers to close around the cylinder without FCL collision aborts (note: see the full [`pick_and_place.py`](../src/panda_moveit2_tutorials/panda_moveit2_tutorials/pick_and_place.py) script for complete details; this kinematic attachment does not simulate physical grasp forces):
 
 ```python
-# After closing gripper — attach the object
+from moveit_msgs.msg import CollisionObject, AttachedCollisionObject
+
+# Attach cylinder to panda_hand in PlanningScene
+att = AttachedCollisionObject()
+att.link_name = "panda_hand"
+att.object.header.frame_id = "panda_hand"
+att.object.id = "target_can"
+att.touch_links = ["panda_leftfinger", "panda_rightfinger", "panda_hand"]
+att.object.operation = CollisionObject.ADD
+
 with planning_scene_monitor.read_write() as scene:
-    scene.current_state.update()
-    # Attach cylinder to end-effector
-    scene.current_state.attach_body("target_cylinder")
+    scene.process_attached_collision_object(att)
 
 # After releasing — detach the object
+att.object.operation = CollisionObject.REMOVE
 with planning_scene_monitor.read_write() as scene:
-    scene.current_state.update()
-    scene.current_state.detach_body("target_cylinder")
+    scene.process_attached_collision_object(att)
 ```
 
 ---
